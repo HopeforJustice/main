@@ -10,7 +10,7 @@
 
 if (!defined("_S_VERSION")) {
 	// Replace the version number of the theme on each release.
-	define("_S_VERSION", "6.9.14");
+	define("_S_VERSION", "6.9.15");
 }
 
 if (!function_exists("hope_for_justice_2021_setup")):
@@ -648,6 +648,60 @@ add_filter("gform_stripe_enable_rate_limits", "__return_false");
  * Remove scrolling on submission gravity forms
  */
 add_filter("gform_confirmation_anchor", "__return_false");
+
+/**
+ * Only offer the Gravity Forms field types the Next.js site can render.
+ *
+ * Pages migrated to Next.js draw their forms from the form definition, so a
+ * field type it doesn't support would be missing from the page. This hides
+ * every other type from the form editor's "Add Field" panel. Fields already
+ * in a form are left alone, and the form still works on WordPress pages.
+ *
+ * Keep this list in step with SUPPORTED_FIELD_TYPES in the Next.js repo
+ * (main-next lib/wordpress/gravity-forms-schema.ts).
+ */
+const HFJ_NEXT_SUPPORTED_GF_FIELD_TYPES = [
+	"text",
+	"textarea",
+	"select",
+	"radio",
+	"checkbox",
+	"hidden",
+	"html",
+	"email",
+	"phone",
+	"address",
+	"captcha",
+	"donorfy_campaign",
+	"name",
+	"date",
+	"number",
+	"consent",
+	"section",
+	"website",
+];
+
+add_filter("gform_add_field_buttons", "hfj_limit_gf_field_buttons_to_next_supported");
+function hfj_limit_gf_field_buttons_to_next_supported($field_groups)
+{
+	foreach ($field_groups as $index => $group) {
+		if (empty($group["fields"]) || !is_array($group["fields"])) {
+			continue;
+		}
+		$group["fields"] = array_values(
+			array_filter($group["fields"], function ($button) {
+				return in_array($button["data-type"] ?? "", HFJ_NEXT_SUPPORTED_GF_FIELD_TYPES, true);
+			})
+		);
+		if (empty($group["fields"])) {
+			// e.g. Post Fields and Pricing Fields: drop the empty group.
+			unset($field_groups[$index]);
+			continue;
+		}
+		$field_groups[$index] = $group;
+	}
+	return array_values($field_groups);
+}
 
 // archive titles
 add_filter("get_the_archive_title", function ($title) {
