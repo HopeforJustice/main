@@ -10,7 +10,7 @@
 
 if (!defined("_S_VERSION")) {
 	// Replace the version number of the theme on each release.
-	define("_S_VERSION", "6.9.17");
+	define("_S_VERSION", "6.9.18");
 }
 
 if (!function_exists("hope_for_justice_2021_setup")):
@@ -2094,3 +2094,7 @@ add_action("rest_api_init", function () {
 // headless-blocks.php for why this is one generic serializer rather than
 // a bespoke REST field per block type.
 require_once __DIR__ . "/headless-blocks.php";
+
+// Any front-end URL's AIOSEO <head> output as JSON (?hfj_head=1), for
+// Next.js routes REST doesn't cover (archives, pagination, 404s).
+require_once __DIR__ . "/headless-head.php";
