@@ -31,13 +31,14 @@ add_action(
 		// sent, after any other output buffer has finished with it.
 		ob_start(function ($html) {
 			$title = preg_match("#<title[^>]*>(.*?)</title>#is", $html, $m) ? $m[1] : "";
-			$start = strpos($html, "<!-- All in One SEO");
-			$end = $start === false ? false : strpos($html, "<!-- All in One SEO -->", $start);
+			// Between AIOSEO's opening and closing comments, e.g.
+			// "<!-- All in One SEO Pro 5.0.6.1 - aioseo.com -->" ... "<!-- All in One SEO Pro -->".
+			$head = preg_match("#<!-- All in One SEO[^>]*-->.*?<!-- All in One SEO[^>]*-->#s", $html, $m) ? $m[0] : "";
 
 			return wp_json_encode([
 				"status" => is_404() ? 404 : 200,
 				"title" => html_entity_decode($title, ENT_QUOTES | ENT_HTML5, "UTF-8"),
-				"head" => $start === false || $end === false ? "" : substr($html, $start, $end - $start),
+				"head" => $head,
 			]);
 		});
 	},
