@@ -10,7 +10,7 @@
 
 if (!defined("_S_VERSION")) {
 	// Replace the version number of the theme on each release.
-	define("_S_VERSION", "6.9.20");
+	define("_S_VERSION", "6.9.21");
 }
 
 if (!function_exists("hope_for_justice_2021_setup")):
@@ -1974,17 +1974,19 @@ add_filter("rest_endpoints", function ($endpoints) {
 	return $endpoints;
 });
 
-// Keep Next.js in sync with WP saves. Previously this only covered nav
-// menus - every other fetch in main-next's lib/wordpress/*.ts (page
-// blocks/custom_css/aioseo_head_json, legacy-page ACF fields, posts,
-// resources, media, site options) had no webhook at all, so a save there
-// only showed up in production once its own revalidate: 3600 window
-// (1hr) expired. These hooks fire the same on-demand revalidation at the
-// exact tag names those fetches already key on, so a save shows up
-// immediately instead.
-function hfj_revalidate_tag($tag)
+// Keep Next.js in sync with WP saves: each hook below tells main-next's
+// /api/revalidate which cached data a change affects, by the cache tags its
+// lib/wordpress/*.ts fetches use, so edits show on the next page load
+// instead of when the hourly cache expires. One request per save, listing
+// every affected tag.
+function hfj_revalidate_tags(array $tags)
 {
-	wp_remote_post("https://hopeforjustice.org/api/revalidate/?tag=" . rawurlencode($tag), [
+	$tags = array_values(array_unique(array_filter($tags)));
+	if (!$tags) {
+		return;
+	}
+	$query = implode("&", array_map(fn($tag) => "tag=" . rawurlencode($tag), $tags));
+	wp_remote_post("https://hopeforjustice.org/api/revalidate/?" . $query, [
 		"headers" => [
 			"x-revalidate-secret" => NEXT_REVALIDATE_SECRET,
 			"Content-Type" => "application/json",
@@ -1994,41 +1996,112 @@ function hfj_revalidate_tag($tag)
 	]);
 }
 
+function hfj_revalidate_tag($tag)
+{
+	hfj_revalidate_tags([$tag]);
+}
+
 add_action("wp_update_nav_menu", function () {
 	hfj_revalidate_tag("wp-coupled-menus");
 });
 
-// `page` covers both block-template and legacy-template pages - both
-// blocks.ts' getPageBlocks and legacy-page.ts' getLegacyPage tag their
-// fetch "wp-coupled-page-{id}", so one tag covers either. `post` also
-// invalidates every category listing it belongs to
-// ("wp-coupled-category-{id}", posts.ts' getPostsByCategory) - not just
-// its own "wp-coupled-post-{id}" page - since a new/edited post changes
-// what a PostsBlock category listing returns elsewhere, not only its own
-// page. `resources_template` backs acf/resources-block's resource cards
-// (lib/wordpress/resources.ts).
-add_action("save_post", function ($post_id, $post) {
-	if (wp_is_post_autosave($post_id) || wp_is_post_revision($post_id) || $post->post_status !== "publish") {
-		return;
-	}
-
+// The tags a published post of each type feeds. "wp-coupled-archives"
+// covers the archive pages (post type, taxonomy and date listings, their
+// titles and the archive head tags); a page or post's own tags cover its
+// page, its AIOSEO data and the blocks that list it.
+function hfj_post_revalidate_tags(WP_Post $post)
+{
+	$id = $post->ID;
 	switch ($post->post_type) {
 		case "page":
-			hfj_revalidate_tag("wp-coupled-page-" . $post_id);
-			break;
-
+			return ["wp-coupled-page-$id", "wp-coupled-seo-pages-$id"];
 		case "post":
-			hfj_revalidate_tag("wp-coupled-post-" . $post_id);
-			foreach (wp_get_post_categories($post_id) as $category_id) {
-				hfj_revalidate_tag("wp-coupled-category-" . $category_id);
+			$tags = ["wp-coupled-post-$id", "wp-coupled-seo-posts-$id", "wp-coupled-archives"];
+			// Every category's listing, not just the post's current ones,
+			// so a post moved out of a category drops out of its blocks too
+			// (there are only a handful).
+			foreach (get_terms(["taxonomy" => "category", "hide_empty" => false, "fields" => "ids"]) as $category_id) {
+				$tags[] = "wp-coupled-category-$category_id";
 			}
-			break;
-
+			return $tags;
 		case "resources_template":
-			hfj_revalidate_tag("wp-coupled-resource-" . $post_id);
-			break;
+			return ["wp-coupled-resource-$id", "wp-coupled-resources", "wp-coupled-archives"];
+		case "events":
+			return ["wp-coupled-events", "wp-coupled-archives"];
+		case "publications":
+			return ["wp-coupled-publications", "wp-coupled-archives"];
+		case "gov_pol_fund":
+			return ["wp-coupled-gov-pol-fund", "wp-coupled-archives"];
+		case "vol_opp":
+		case "stories_case_studies":
+			return ["wp-coupled-archives"];
+	}
+	return [];
+}
+
+// On any change to a post that is or was published - publishing, editing,
+// unpublishing, scheduling going live, trashing - so it also drops out of
+// listings, not only appears in them. Autosaves and revisions are skipped.
+add_action(
+	"transition_post_status",
+	function ($new_status, $old_status, $post) {
+		if ($new_status !== "publish" && $old_status !== "publish") {
+			return;
+		}
+		if (wp_is_post_autosave($post) || wp_is_post_revision($post)) {
+			return;
+		}
+		hfj_revalidate_tags(hfj_post_revalidate_tags($post));
+	},
+	10,
+	3
+);
+
+// A published post deleted outright (skipping the trash).
+add_action("before_delete_post", function ($post_id, $post) {
+	if ($post && $post->post_status === "publish") {
+		hfj_revalidate_tags(hfj_post_revalidate_tags($post));
 	}
 }, 10, 2);
+
+// Terms: a renamed or deleted category, tag or custom taxonomy term changes
+// the archive pages and the cards that show it (tag links, event
+// categories, resource languages/topics).
+function hfj_term_revalidate_tags($term_id, $taxonomy)
+{
+	$tags = ["wp-coupled-archives"];
+	switch ($taxonomy) {
+		case "category":
+			$tags[] = "wp-coupled-category-$term_id";
+			break;
+		case "post_tag":
+			$tags[] = "wp-coupled-tags";
+			break;
+		case "event_categories":
+			$tags[] = "wp-coupled-events";
+			break;
+		case "languages":
+		case "topics":
+			$tags[] = "wp-coupled-resources";
+			break;
+		case "categories":
+			$tags[] = "wp-coupled-gov-pol-fund";
+			break;
+		default:
+			return [];
+	}
+	return $tags;
+}
+foreach (["created_term", "edited_term", "delete_term"] as $term_hook) {
+	add_action($term_hook, function ($term_id, $tt_id, $taxonomy) {
+		hfj_revalidate_tags(hfj_term_revalidate_tags($term_id, $taxonomy));
+	}, 10, 3);
+}
+
+// A Gravity Form's fields or settings edited in the form editor.
+add_action("gform_after_save_form", function ($form) {
+	hfj_revalidate_tag("gf-form-" . $form["id"]);
+});
 
 // media.ts' getMediaImage() shares one tag across every image rather than
 // one per attachment ID, so any attachment add/edit (a new upload, a
@@ -2040,14 +2113,22 @@ add_action("add_attachment", function () {
 add_action("edit_attachment", function () {
 	hfj_revalidate_tag("wp-coupled-media");
 });
-
 // ACF Options pages save into wp_options, not wp_posts, so save_post never
 // fires for them - acf/save_post is ACF's own equivalent, with the
 // options page's pseudo post_id ("options", since acf_add_options_page()
 // above is called with no overrides) rather than a real post ID.
+//
+// It also catches a published post's own ACF fields, which the editor saves
+// in a separate request after the post itself (so transition_post_status
+// can fire before they're stored).
 add_action("acf/save_post", function ($post_id) {
 	if ($post_id === "options") {
 		hfj_revalidate_tag("wp-coupled-site-options");
+		return;
+	}
+	$post = is_numeric($post_id) ? get_post((int) $post_id) : null;
+	if ($post && $post->post_status === "publish" && !wp_is_post_revision($post)) {
+		hfj_revalidate_tags(hfj_post_revalidate_tags($post));
 	}
 }, 20);
 
