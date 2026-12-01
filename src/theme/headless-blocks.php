@@ -221,7 +221,13 @@ add_action("rest_api_init", function () {
 					return null;
 				}
 				if (!hfj_rest_can_read_protected($post["id"], $request)) {
-					return null;
+					// Only the "Footer options" layout flags, which footer.php
+					// applies on the locked page too - none is content.
+					$footer = [];
+					foreach (["no_news", "no_get_help", "no_email_push"] as $key) {
+						$footer[$key] = get_field($key, $post["id"]);
+					}
+					return $footer;
 				}
 				return get_fields($post["id"]) ?: [];
 			},
