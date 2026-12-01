@@ -10,7 +10,7 @@
 
 if (!defined("_S_VERSION")) {
 	// Replace the version number of the theme on each release.
-	define("_S_VERSION", "6.9.21");
+	define("_S_VERSION", "6.9.22");
 }
 
 if (!function_exists("hope_for_justice_2021_setup")):
@@ -1977,23 +1977,23 @@ add_filter("rest_endpoints", function ($endpoints) {
 // Keep Next.js in sync with WP saves: each hook below tells main-next's
 // /api/revalidate which cached data a change affects, by the cache tags its
 // lib/wordpress/*.ts fetches use, so edits show on the next page load
-// instead of when the hourly cache expires. One request per save, listing
-// every affected tag.
+// instead of when the hourly cache expires.
+//
+// One request per tag: the endpoint can take several ?tag= at once, but
+// older deployments read only the first, so separate requests work with
+// either. Each is fire-and-forget, so a save isn't slowed down.
 function hfj_revalidate_tags(array $tags)
 {
-	$tags = array_values(array_unique(array_filter($tags)));
-	if (!$tags) {
-		return;
+	foreach (array_unique(array_filter($tags)) as $tag) {
+		wp_remote_post("https://hopeforjustice.org/api/revalidate/?tag=" . rawurlencode($tag), [
+			"headers" => [
+				"x-revalidate-secret" => NEXT_REVALIDATE_SECRET,
+				"Content-Type" => "application/json",
+			],
+			"blocking" => false, // fire-and-forget, don't slow down the WP save
+			"timeout" => 1,
+		]);
 	}
-	$query = implode("&", array_map(fn($tag) => "tag=" . rawurlencode($tag), $tags));
-	wp_remote_post("https://hopeforjustice.org/api/revalidate/?" . $query, [
-		"headers" => [
-			"x-revalidate-secret" => NEXT_REVALIDATE_SECRET,
-			"Content-Type" => "application/json",
-		],
-		"blocking" => false, // fire-and-forget, don't slow down the WP save
-		"timeout" => 1,
-	]);
 }
 
 function hfj_revalidate_tag($tag)
