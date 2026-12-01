@@ -132,6 +132,24 @@ function hfj_get_post_blocks(int $post_id): array
 	return hfj_resolve_blocks(parse_blocks($post->post_content), $post_id);
 }
 
+// A password-protected post's blocks and ACF fields are only returned with
+// the right ?password= (or to someone who can edit the post) - the same
+// rule WP core's REST controller applies to content.rendered
+// (can_access_password_content). Without this, `blocks` handed the
+// protected content to anyone.
+function hfj_rest_can_read_protected($post_id, $request)
+{
+	$post = get_post($post_id);
+	if (!$post || $post->post_password === "") {
+		return true;
+	}
+	if (current_user_can("edit_post", $post->ID)) {
+		return true;
+	}
+	$password = $request->get_param("password");
+	return is_string($password) && hash_equals($post->post_password, $password);
+}
+
 // Expose the resolved block tree as a `blocks` field on the standard REST
 // post/page responses, alongside the existing content.rendered.
 //
@@ -174,6 +192,9 @@ add_action("rest_api_init", function () {
 				if (!rest_is_field_included($field_name, $requested_fields)) {
 					return null;
 				}
+				if (!hfj_rest_can_read_protected($post["id"], $request)) {
+					return null;
+				}
 				return hfj_get_post_blocks($post["id"]);
 			},
 		]);
@@ -197,6 +218,9 @@ add_action("rest_api_init", function () {
 					$requested_fields = preg_split('/[\s,]+/', $requested_fields);
 				}
 				if (!rest_is_field_included($field_name, $requested_fields)) {
+					return null;
+				}
+				if (!hfj_rest_can_read_protected($post["id"], $request)) {
 					return null;
 				}
 				return get_fields($post["id"]) ?: [];
