@@ -8,11 +8,12 @@
  *
  * AIOSEO's REST data (aioseo_head_json) covers posts, pages and terms,
  * but not post type archives, date archives, pagination or 404s. This
- * answers for any URL by letting WordPress handle the request as a normal
- * page load - same rewrite rules, main query, 404 handling and AIOSEO
- * output as live - then returning AIOSEO's block from wp_head() and the
- * document title instead of the rendered page. It exposes nothing a
- * visitor to that URL doesn't already get.
+ * answers for any URL by letting WordPress render it exactly as it does
+ * for a visitor - same rewrite rules, main query, 404 handling, template
+ * and AIOSEO output - then returning the finished page's <title> and
+ * AIOSEO's block instead of the page. Taken from the final HTML rather
+ * than by calling wp_head() alone, which doesn't produce AIOSEO's block.
+ * It exposes nothing a visitor to that URL doesn't already get.
  */
 
 add_action(
@@ -22,28 +23,25 @@ add_action(
 			return;
 		}
 
-		ob_start();
-		wp_head();
-		$head = ob_get_clean();
-
-		$start = strpos($head, "<!-- All in One SEO");
-		$end = $start === false ? false : strpos($head, "<!-- All in One SEO -->", $start);
-		$aioseo = $start === false || $end === false ? "" : substr($head, $start, $end - $start);
-
-		$status = is_404() ? 404 : 200;
-		status_header($status);
-		nocache_headers();
+		header("Content-Type: application/json; charset=" . get_option("blog_charset"), true);
 		header("X-Robots-Tag: noindex", true);
-		wp_send_json(
-			[
-				"status" => $status,
-				"title" => wp_get_document_title(),
-				"head" => $aioseo,
-			],
-			$status
-		);
+		nocache_headers();
+
+		// Started before anything else buffers, so this sees the page as
+		// sent, after any other output buffer has finished with it.
+		ob_start(function ($html) {
+			$title = preg_match("#<title[^>]*>(.*?)</title>#is", $html, $m) ? $m[1] : "";
+			$start = strpos($html, "<!-- All in One SEO");
+			$end = $start === false ? false : strpos($html, "<!-- All in One SEO -->", $start);
+
+			return wp_json_encode([
+				"status" => is_404() ? 404 : 200,
+				"title" => html_entity_decode($title, ENT_QUOTES | ENT_HTML5, "UTF-8"),
+				"head" => $start === false || $end === false ? "" : substr($html, $start, $end - $start),
+			]);
+		});
 	},
-	// Late, after redirect_canonical (priority 10) has had its say - a URL
+	// Before redirect_canonical (10) and anything else that buffers; a URL
 	// WordPress would redirect still redirects, as it does for visitors.
-	PHP_INT_MAX
+	0
 );
