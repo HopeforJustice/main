@@ -102,6 +102,18 @@ function hfj_resolve_blocks(array $parsed_blocks, int $post_id): array
 			$node["html"] = render_block($block);
 		}
 
+		// core/embed saves only the bare URL; the_content() turns it into the
+		// provider's iframe with WP_Embed::autoembed() (priority 8), which
+		// render_block() alone never runs. Same call, against this post so it
+		// reuses the post's own oEmbed cache.
+		if ($block_name === "core/embed" && !empty($node["html"]) && isset($GLOBALS["wp_embed"])) {
+			$wp_embed = $GLOBALS["wp_embed"];
+			$previous_post_id = $wp_embed->post_ID;
+			$wp_embed->post_ID = $post_id;
+			$node["html"] = $wp_embed->autoembed($node["html"]);
+			$wp_embed->post_ID = $previous_post_id;
+		}
+
 		// core/list is the exception to the leaf-only rule above: its own
 		// markup (the theme's better-grid/core-list wrapper div, color/
 		// background classes, a nested list's wrapper) and a parent list
