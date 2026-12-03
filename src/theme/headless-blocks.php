@@ -279,3 +279,24 @@ add_action("rest_api_init", function () {
 		]);
 	}
 });
+
+// The post's author as templates/page-block-post-template.php prints them
+// when no ACF author is set: get_the_author()'s display name and
+// get_avatar_url()'s avatar. Publications can use that template, but their
+// post type doesn't support "author", so REST has no author for them and
+// AIOSEO's schema leaves the Person out (main-next reads posts' authors
+// from that schema).
+add_action("rest_api_init", function () {
+	register_rest_field("publications", "author_card", [
+		"get_callback" => function ($post) {
+			$author_id = (int) get_post_field("post_author", $post["id"]);
+			if (!$author_id) {
+				return null;
+			}
+			return [
+				"name" => get_the_author_meta("display_name", $author_id),
+				"avatar" => get_avatar_url($author_id),
+			];
+		},
+	]);
+});
