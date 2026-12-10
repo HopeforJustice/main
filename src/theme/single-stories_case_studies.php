@@ -57,8 +57,8 @@ $query = new WP_Query($args);
 								</li>
 								
 								<li>
-									<a href="#">
-										<img class="news-inner__social-icon" src="<?php echo get_template_directory_uri().'/assets/img/twitter-seeklogo.com.svg'; ?>" alt="">
+									<a href="<?php echo esc_url(get_field('youtube_link', 'option') ?: 'https://www.youtube.com/hopeforjustice'); ?>" target="_blank" rel="noopener">
+										<img class="news-inner__social-icon" src="<?php echo get_template_directory_uri().'/assets/img/youtube.svg'; ?>" alt="">
 									</a>
 								</li>
 								<li>

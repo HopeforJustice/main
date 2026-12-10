@@ -95,8 +95,8 @@ get_header();
 				</a>
 			</li>
 			<li class="footer__social-icon">
-				<a href="<?php echo the_field('twitter_link', 'option'); ?>" target="_blank">
-					<img src="<?php echo get_template_directory_uri().'/assets/img/tw-red.svg'; ?>" alt="">
+				<a href="<?php echo esc_url(get_field('youtube_link', 'option') ?: 'https://www.youtube.com/hopeforjustice'); ?>" target="_blank" rel="noopener">
+					<img src="<?php echo get_template_directory_uri().'/assets/img/yt-red.svg'; ?>" alt="">
 				</a>
 			</li>
 			<li class="footer__social-icon">

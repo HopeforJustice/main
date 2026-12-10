@@ -67,7 +67,7 @@ $category_slug = $categories[0]->slug;
 						<ul class="social-custm-icons social-custm-iconss text-left ">
 						<li><a href="#"><img src="<?php echo get_template_directory_uri().'/assets/img/linkedin.svg'; ?>" alt=""></a></li>
 						
-						<li><a href="#"><img src="<?php echo get_template_directory_uri().'/assets/img/twitter-seeklogo.com.svg'; ?>" alt=""></a></li>
+						<li><a href="<?php echo esc_url(get_field('youtube_link', 'option') ?: 'https://www.youtube.com/hopeforjustice'); ?>" target="_blank" rel="noopener"><img src="<?php echo get_template_directory_uri().'/assets/img/youtube.svg'; ?>" alt=""></a></li>
 						<li><a href="#"><img src="<?php echo get_template_directory_uri().'/assets/img/fb.svg'; ?>" alt=""></a></li>
 						</ul>
 						<p class="share-post">Share this post</p>

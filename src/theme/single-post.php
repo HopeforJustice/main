@@ -81,8 +81,8 @@ get_header("", ["page_class" =>
 						<!-- social icons -->
 						<ul class="block-post__share-icons">
 							<li class="block-post__share-icon">
-								<a href="https://twitter.com/intent/tweet?text=<?php the_title(); ?>:%20<?php the_permalink(); ?>%20@hopeforjustice">
-									<img class="" src="<?php echo get_template_directory_uri() . '/assets/img/twitter-seeklogo.com.svg'; ?>" alt="share on twitter">
+								<a href="https://x.com/intent/tweet?text=<?php the_title(); ?>:%20<?php the_permalink(); ?>%20@hopeforjustice" target="_blank" rel="noopener">
+									<img class="" src="<?php echo get_template_directory_uri() . '/assets/img/x.svg'; ?>" alt="share on X">
 								</a>
 							</li>
 							<li class="block-post__share-icon">

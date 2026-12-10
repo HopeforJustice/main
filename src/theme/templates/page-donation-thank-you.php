@@ -217,12 +217,9 @@ get_header("", ["page_class" => "site--full"]); ?>
                             </a>
                         </li>
                         <li class="">
-                            <a href="<?php echo the_field(
-                            	"twitter_link",
-                            	"option"
-                            ); ?>">
+                            <a href="<?php echo esc_url(get_field('youtube_link', 'option') ?: 'https://www.youtube.com/hopeforjustice'); ?>" target="_blank" rel="noopener">
                                 <img src="<?php echo get_template_directory_uri() .
-                                	"/assets/img/tw-red.svg"; ?>" alt="">
+                                	"/assets/img/yt-red.svg"; ?>" alt="">
                             </a>
                         </li>
                         <li class="">

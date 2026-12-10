@@ -137,12 +137,9 @@ if (!get_field("no_news")) { ?>
                     </a>
                 </li>
                 <li class="footer__social-icon">
-                    <a href="<?php echo the_field(
-                    	"twitter_link",
-                    	"option"
-                    ); ?>" target="_blank">
-                        <img alt="twitter link" src="<?php echo get_template_directory_uri() .
-                        	"/assets/img/tw-white.svg"; ?>">
+                    <a href="<?php echo esc_url(get_field('youtube_link', 'option') ?: 'https://www.youtube.com/hopeforjustice'); ?>" target="_blank" rel="noopener">
+                        <img alt="youtube link" src="<?php echo get_template_directory_uri() .
+                        	"/assets/img/yt-white.svg"; ?>">
                     </a>
                 </li>
                 <li class="footer__social-icon">

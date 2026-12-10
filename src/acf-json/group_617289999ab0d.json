@@ -253,8 +253,8 @@
         },
         {
             "key": "field_6176b0d2c1c54",
-            "label": "Twitter link",
-            "name": "twitter_link",
+            "label": "YouTube link",
+            "name": "youtube_link",
             "aria-label": "",
             "type": "text",
             "instructions": "",
@@ -438,5 +438,5 @@
     "display_title": "",
     "allow_ai_access": false,
     "ai_description": "",
-    "modified": 1670860434
+    "modified": 1796899268
 }
