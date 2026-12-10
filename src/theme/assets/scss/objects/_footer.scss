@@ -22,13 +22,19 @@
 
 	&__social-icons {
 		display: flex;
+		align-items: center;
 		margin-top: 8.6vw;
 		width: 100%;
 		justify-content: space-between;
 		max-width: 250px;
 
+		a {
+			display: block;
+		}
+
 		img {
 			width: 32px;
+			display: block;
 		}
 	}
 

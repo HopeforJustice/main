@@ -17,6 +17,7 @@
 	}
 	&__socials {
 		display:flex;
+		align-items: center;
 		max-width: 500px;
 		margin-top: 3em;
 		// margin:0 auto;
@@ -24,6 +25,9 @@
 		li {
 			margin-right: 2em;
 			width:32px;
+		}
+		a, img {
+			display: block;
 		}
 	}
 }
