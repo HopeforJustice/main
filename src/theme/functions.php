@@ -10,7 +10,7 @@
 
 if (!defined("_S_VERSION")) {
 	// Replace the version number of the theme on each release.
-	define("_S_VERSION", "6.9.27");
+	define("_S_VERSION", "6.9.28");
 }
 
 if (!function_exists("hope_for_justice_2021_setup")):
@@ -2182,6 +2182,10 @@ require_once __DIR__ . "/headless-blocks.php";
 // Any front-end URL's AIOSEO <head> output as JSON (?hfj_head=1), for
 // Next.js routes REST doesn't cover (archives, pagination, 404s).
 require_once __DIR__ . "/headless-head.php";
+
+// Draft previews on the headless site: signed Preview links and the
+// endpoint main-next fetches drafts from.
+require_once __DIR__ . "/headless-preview.php";
 
 // A new event starts on the Block template, so it gets a proper page rather
 // than single-events.php's bare layout. Only on creation (the auto-draft
