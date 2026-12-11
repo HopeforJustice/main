@@ -10,7 +10,7 @@
 
 if (!defined("_S_VERSION")) {
 	// Replace the version number of the theme on each release.
-	define("_S_VERSION", "6.9.26");
+	define("_S_VERSION", "6.9.27");
 }
 
 if (!function_exists("hope_for_justice_2021_setup")):
@@ -955,6 +955,9 @@ function create_post_types()
 		"show_in_rest" => true,
 		"menu_icon" => "dashicons-calendar",
 		"supports" => ["thumbnail", "title", "editor"],
+		// A new event starts with its header block in place (existing
+		// events keep their content).
+		"template" => [["acf/event-header"]],
 	]);
 
 	//stories and case studies
@@ -2179,3 +2182,37 @@ require_once __DIR__ . "/headless-blocks.php";
 // Any front-end URL's AIOSEO <head> output as JSON (?hfj_head=1), for
 // Next.js routes REST doesn't cover (archives, pagination, 404s).
 require_once __DIR__ . "/headless-head.php";
+
+// A new event starts on the Block template, so it gets a proper page rather
+// than single-events.php's bare layout. Only on creation (the auto-draft
+// "Add Event" makes): existing events keep the template they have, and an
+// editor can still pick another.
+add_action(
+	"wp_insert_post",
+	function ($post_id, $post, $update) {
+		if ($update || $post->post_type !== "events") {
+			return;
+		}
+		if (!get_post_meta($post_id, "_wp_page_template", true)) {
+			update_post_meta($post_id, "_wp_page_template", "templates/page-block-template.php");
+		}
+	},
+	10,
+	3
+);
+
+// An event with a sign-up link (its "Link" field) has no page of its own:
+// visitors go straight to the link, as its card on /upcoming-events/ does.
+// Events without a link keep their page. A 302, as an editor can change or
+// remove the link; previews still show the page. main-next does the same
+// in its proxy.
+add_action("template_redirect", function () {
+	if (!is_singular("events") || is_preview()) {
+		return;
+	}
+	$link = trim((string) get_field("link"));
+	if ($link !== "") {
+		wp_redirect($link, 302);
+		exit();
+	}
+});

@@ -122,7 +122,7 @@
             "name": "link",
             "aria-label": "",
             "type": "text",
-            "instructions": "If an event is setup with Classy or Eventbrite etc put the URL to the signup page here to allow the user to be redirected there instead of this event post.",
+            "instructions": "If the event is set up on Classy, Eventbrite or similar, put the sign-up page URL here. Visitors to this event's page are then sent straight there, and its card links there. Leave it empty to give the event its own page, built with blocks below.",
             "required": 0,
             "conditional_logic": 0,
             "wrapper": {
@@ -158,5 +158,5 @@
     "display_title": "",
     "allow_ai_access": false,
     "ai_description": "",
-    "modified": 1670860426
+    "modified": 1797001680
 }
